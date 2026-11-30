@@ -55,6 +55,14 @@ Change the demo password before using the application in a real environment.
 
 The application creates the `sims` database and its required tables automatically. Student records are not preloaded, so the student list may initially be empty. Add student records through the application to begin populating it.
 
+## Database configuration
+
+DBConnection.java is excluded from version control because it contains local database credentials. A safe template, DBConnection.example.java, is included.
+1. Copy DBConnection.example.java to src/main/java/ke/mimi/sims/DBConnection.java.
+2. Replace YOUR_MYSQL_USERNAME and YOUR_MYSQL_PASSWORD with your local MySQL credentials.
+3. Ensure MySQL is running and the sims database is available.
+4. Run the application using the instructions given above.
+
 ## Notes
 
 - MySQL must be running for the application to connect to the database.
