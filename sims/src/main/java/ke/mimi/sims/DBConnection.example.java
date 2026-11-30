@@ -3,8 +3,10 @@ package ke.mimi.sims;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 public class DBConnection {
+
     private static final String URL = "jdbc:mysql://localhost:3306/sims";
     private static final String USER = "YOUR_MYSQL_USERNAME";
     private static final String PASSWORD = "YOUR_MYSQL_PASSWORD";
@@ -12,7 +14,6 @@ public class DBConnection {
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
-}
 
     public static void initializeDatabase() throws SQLException {
         try (Connection connection = DriverManager.getConnection(
@@ -49,3 +50,4 @@ public class DBConnection {
                     """);
         }
     }
+}
