@@ -13,7 +13,7 @@ public class LoginFrame extends JFrame {
     private final JPasswordField passwordField = new JPasswordField(18);
 
     public LoginFrame() {
-        setTitle("SIMS - Staff Login");
+        setTitle("SIMS - Administrator Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(350, 200);
         setLocationRelativeTo(null);
@@ -38,9 +38,9 @@ public class LoginFrame extends JFrame {
 
     private void login() {
         String sql = """
-                SELECT username, role
+                SELECT username
                 FROM UserAccount
-                WHERE username = ? AND password = ?
+                WHERE username = ? AND password = ? AND role = 'ADMIN'
                 """;
 
         try (Connection connection = DBConnection.getConnection();
@@ -56,7 +56,7 @@ public class LoginFrame extends JFrame {
                 } else {
                     JOptionPane.showMessageDialog(
                             this,
-                            "Invalid username or password."
+                            "Invalid administrator username or password."
                     );
                 }
             }
