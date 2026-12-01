@@ -242,21 +242,50 @@ public class DashboardFrame extends JFrame {
     }
 
     private void registerCourse() {
-        JTextField student = new JTextField("STUDENT".equals(role) ? linkedStudentNo : "");
-        JTextField course = new JTextField(), period = new JTextField();
-        Object[] fields = {"Student number:", student, "Course ID:", course, "Academic period ID:", period};
+        JComboBox<String> student = new JComboBox<>();
+        JComboBox<String> course = new JComboBox<>();
+        JComboBox<String> period = new JComboBox<>();
+        try (Connection c = DBConnection.getConnection(); Statement s = c.createStatement()) {
+            try (ResultSet r = s.executeQuery("SELECT student_no,full_name FROM Student WHERE status='ACTIVE' ORDER BY full_name")) {
+                while (r.next()) student.addItem(r.getString(1) + " — " + r.getString(2));
+            }
+            try (ResultSet r = s.executeQuery("SELECT course_id,course_code,course_name FROM CourseUnit ORDER BY course_code")) {
+                while (r.next()) course.addItem(r.getInt(1) + " — " + r.getString(2) + " " + r.getString(3));
+            }
+            try (ResultSet r = s.executeQuery("SELECT period_id,academic_year,semester FROM AcademicPeriod ORDER BY academic_year DESC,semester")) {
+                while (r.next()) period.addItem(r.getInt(1) + " — " + r.getString(2) + " " + r.getString(3));
+            }
+        } catch (SQLException ex) { error("Could not load registration choices", ex); return; }
+
+        if ("STUDENT".equals(role)) {
+            boolean found = false;
+            for (int i = 0; i < student.getItemCount(); i++) {
+                if (student.getItemAt(i).startsWith(linkedStudentNo + " — ")) {
+                    student.setSelectedIndex(i); found = true; break;
+                }
+            }
+            student.setEnabled(false);
+            if (!found) {
+                JOptionPane.showMessageDialog(this, "Your account is not linked to an active student record.");
+                return;
+            }
+        }
+        if (student.getItemCount() == 0 || course.getItemCount() == 0 || period.getItemCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Add an active student, course unit, and academic period before registering.");
+            return;
+        }
+        Object[] fields = {"Student:", student, "Course unit:", course, "Academic period:", period};
         if (JOptionPane.showConfirmDialog(this, fields, "Course Registration",
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
-        if ("STUDENT".equals(role) && !student.getText().trim().equals(linkedStudentNo)) {
-            JOptionPane.showMessageDialog(this, "You can only register courses for your own student account."); return;
-        }
         try (Connection c = DBConnection.getConnection();
              PreparedStatement p = c.prepareStatement(
                      "INSERT INTO CourseRegistration(student_no,course_id,period_id) VALUES(?,?,?)")) {
-            p.setString(1, student.getText().trim()); p.setInt(2, Integer.parseInt(course.getText().trim()));
-            p.setInt(3, Integer.parseInt(period.getText().trim())); p.executeUpdate();
+            p.setString(1, student.getSelectedItem().toString().split(" — ", 2)[0]);
+            p.setInt(2, Integer.parseInt(course.getSelectedItem().toString().split(" — ", 2)[0]));
+            p.setInt(3, Integer.parseInt(period.getSelectedItem().toString().split(" — ", 2)[0]));
+            p.executeUpdate();
             JOptionPane.showMessageDialog(this, "Course registered.");
-        } catch (SQLException | NumberFormatException ex) { error("Could not register course", ex); }
+        } catch (SQLException ex) { error("Could not register course (it may already be registered)", ex); }
     }
 
     private JPanel reportsPanel() {
