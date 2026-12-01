@@ -230,14 +230,72 @@ public class DashboardFrame extends JFrame {
         } catch (SQLException ex) { error("Could not save academic period", ex); }
     }
 
+    /**
+     * Builds the course-registration workspace. Students see only their own registrations;
+     * staff can initiate registrations for any eligible student.
+     */
     private JPanel courseRegistrationPanel() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
-        JTextArea instructions = new JTextArea("Course registration records connect a student, course unit, and academic period.\n"
-                + "Use the form to enter their existing database IDs.");
-        instructions.setEditable(false);
-        JButton register = new JButton("Register Student for Course");
-        register.addActionListener(e -> registerCourse());
-        panel.add(instructions, BorderLayout.CENTER); panel.add(register, BorderLayout.SOUTH);
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        JPanel heading = new JPanel(new BorderLayout(4, 4));
+        JLabel title = new JLabel("Course Registration");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+        JLabel description = new JLabel("Choose a course unit and academic period to register. Your saved registrations appear below.");
+        heading.add(title, BorderLayout.NORTH);
+        heading.add(description, BorderLayout.SOUTH);
+
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Course Code", "Course Unit", "Academic Year", "Semester", "Registered On"}, 0) {
+            @Override public boolean isCellEditable(int row, int column) { return false; }
+        };
+        JTable registrations = new JTable(model);
+        JButton register = new JButton("Register for a Course");
+        JButton refresh = new JButton("Refresh");
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        actions.add(refresh);
+        actions.add(register);
+        panel.add(heading, BorderLayout.NORTH);
+        panel.add(new JScrollPane(registrations), BorderLayout.CENTER);
+        panel.add(actions, BorderLayout.SOUTH);
+
+        Runnable load = () -> {
+            model.setRowCount(0);
+            String sql = """
+                    SELECT c.course_code, c.course_name, p.academic_year, p.semester,
+                           DATE_FORMAT(r.registered_at, '%Y-%m-%d')
+                    FROM CourseRegistration r
+                    JOIN CourseUnit c ON c.course_id = r.course_id
+                    JOIN AcademicPeriod p ON p.period_id = r.period_id
+                    WHERE r.student_no = ?
+                    ORDER BY p.academic_year DESC, p.semester, c.course_code
+                    """;
+            try (Connection c = DBConnection.getConnection();
+                 PreparedStatement q = c.prepareStatement(sql)) {
+                q.setString(1, "STUDENT".equals(role) ? linkedStudentNo : "");
+                if (!"STUDENT".equals(role)) {
+                    q.close();
+                    try (Statement st = c.createStatement();
+                         ResultSet rs = st.executeQuery("""
+                                 SELECT c.course_code, c.course_name, p.academic_year, p.semester,
+                                        DATE_FORMAT(r.registered_at, '%Y-%m-%d')
+                                 FROM CourseRegistration r
+                                 JOIN CourseUnit c ON c.course_id = r.course_id
+                                 JOIN AcademicPeriod p ON p.period_id = r.period_id
+                                 ORDER BY p.academic_year DESC, p.semester, c.course_code
+                                 """)) {
+                        while (rs.next()) model.addRow(new Object[]{rs.getString(1), rs.getString(2),
+                                rs.getString(3), rs.getString(4), rs.getString(5)});
+                    }
+                } else {
+                    try (ResultSet rs = q.executeQuery()) {
+                        while (rs.next()) model.addRow(new Object[]{rs.getString(1), rs.getString(2),
+                                rs.getString(3), rs.getString(4), rs.getString(5)});
+                    }
+                }
+            } catch (SQLException ex) { error("Could not load course registrations", ex); }
+        };
+        refresh.addActionListener(e -> load.run());
+        register.addActionListener(e -> { registerCourse(); load.run(); });
+        load.run();
         return panel;
     }
 
@@ -311,19 +369,55 @@ public class DashboardFrame extends JFrame {
                 "SIMS Error", JOptionPane.ERROR_MESSAGE);
     }
 
+    /** Displays the signed-in student's own record in a readable profile layout. */
     private JPanel studentSelfPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        JTextArea area = new JTextArea(); area.setEditable(false);
+        JPanel panel = new JPanel(new BorderLayout(12, 12));
+        panel.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        JLabel heading = new JLabel("My Student Record");
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
+        JLabel description = new JLabel("This page shows the student information linked to your login.");
+        JPanel header = new JPanel(new GridLayout(0, 1, 4, 4));
+        header.add(heading);
+        header.add(description);
+
+        JPanel details = new JPanel(new GridLayout(0, 2, 12, 14));
+        details.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder("Personal and Academic Details"),
+                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+        String[] labels = {"Student Number", "Full Name", "Programme", "Year of Study", "Status"};
+        JLabel[] values = new JLabel[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            JLabel key = new JLabel(labels[i] + ":");
+            key.setFont(key.getFont().deriveFont(Font.BOLD));
+            values[i] = new JLabel("Loading…");
+            details.add(key);
+            details.add(values[i]);
+        }
+        panel.add(header, BorderLayout.NORTH);
+        panel.add(details, BorderLayout.CENTER);
+
         try (Connection c = DBConnection.getConnection();
              PreparedStatement p = c.prepareStatement(
                      "SELECT student_no,full_name,programme,year_of_study,status FROM Student WHERE student_no=?")) {
             p.setString(1, linkedStudentNo);
             try (ResultSet r = p.executeQuery()) {
-                if (r.next()) area.setText("Student Number: " + r.getString(1) + "\nName: " + r.getString(2)
-                        + "\nProgramme: " + r.getString(3) + "\nYear: " + r.getInt(4) + "\nStatus: " + r.getString(5));
-                else area.setText("No student record is linked to this account.");
+                if (r.next()) {
+                    values[0].setText(r.getString(1));
+                    values[1].setText(r.getString(2));
+                    values[2].setText(r.getString(3));
+                    values[3].setText(Integer.toString(r.getInt(4)));
+                    values[4].setText(r.getString(5));
+                } else {
+                    values[0].setText("No linked student record");
+                    for (int i = 1; i < values.length; i++) values[i].setText("—");
+                }
             }
-        } catch (SQLException ex) { area.setText("Could not load student record: " + ex.getMessage()); }
-        panel.add(area, BorderLayout.CENTER); return panel;
+        } catch (SQLException ex) {
+            values[0].setText("Unable to load record");
+            for (int i = 1; i < values.length; i++) values[i].setText("—");
+            JOptionPane.showMessageDialog(this, "Could not load student record:\n" + ex.getMessage(),
+                    "Database Error", JOptionPane.ERROR_MESSAGE);
+        }
+        return panel;
     }
 }
