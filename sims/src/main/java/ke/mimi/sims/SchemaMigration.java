@@ -5,7 +5,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.ResultSet;
 
-/** Adds SIMS role and academic tables to an existing local database without dropping records. */
+/** Adds SIMS role and academic tables and repeat-safe demo data without dropping records. */
 public final class SchemaMigration {
     private SchemaMigration() {}
 
@@ -62,6 +62,42 @@ public final class SchemaMigration {
                     FOREIGN KEY (course_id) REFERENCES CourseUnit(course_id) ON DELETE CASCADE,
                     FOREIGN KEY (period_id) REFERENCES AcademicPeriod(period_id) ON DELETE CASCADE
                 )
+                """);
+
+            // Repeat-safe starter records make each role and workflow testable on first launch.
+            statement.executeUpdate("""
+                INSERT IGNORE INTO Department (department_name)
+                VALUES ('Computing and Information Technology')
+                """);
+            statement.executeUpdate("""
+                INSERT IGNORE INTO Programme (programme_name, department_id)
+                SELECT 'BSc Software Engineering', department_id
+                FROM Department WHERE department_name='Computing and Information Technology'
+                """);
+            statement.executeUpdate("""
+                INSERT IGNORE INTO CourseUnit (course_code, course_name, programme_id)
+                SELECT 'SWE101', 'Introduction to Software Engineering', programme_id
+                FROM Programme WHERE programme_name='BSc Software Engineering'
+                """);
+            statement.executeUpdate("""
+                INSERT IGNORE INTO AcademicPeriod (academic_year, semester, is_current)
+                VALUES ('2026/2027', 'Semester 1', TRUE)
+                """);
+            statement.executeUpdate("""
+                INSERT IGNORE INTO Student (student_no, full_name, programme, year_of_study, status)
+                VALUES ('STU-001', 'Demo Student', 'BSc Software Engineering', 1, 'ACTIVE')
+                """);
+            statement.executeUpdate("""
+                INSERT IGNORE INTO UserAccount (username, password, role, linked_student_no)
+                VALUES ('registrar', 'registrar123', 'REGISTRATION_OFFICER', NULL),
+                       ('student', 'student123', 'STUDENT', 'STU-001')
+                """);
+            statement.executeUpdate("""
+                INSERT IGNORE INTO CourseRegistration (student_no, course_id, period_id)
+                SELECT 'STU-001', c.course_id, p.period_id
+                FROM CourseUnit c JOIN AcademicPeriod p
+                WHERE c.course_code='SWE101'
+                  AND p.academic_year='2026/2027' AND p.semester='Semester 1'
                 """);
         }
     }
