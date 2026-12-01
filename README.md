@@ -1,71 +1,43 @@
 # Student Information Management System (SIMS)
 
-A Java desktop application for managing student records.
+SIMS is a Java 17 desktop application built with Swing, Maven, JDBC, and MySQL for basic student administration and academic registration.
 
 ## Requirements
-
-- Java JDK 17 or later
-- Apache Maven
+- JDK 17+
+- Maven
 - MySQL Server
-- MySQL Workbench (optional, for managing the database)
 
-## Project Structure
+## Project layout
+The Maven project is in `sims/`. Java source is under `sims/src/main/java/ke/mimi/sims/`.
 
-The Maven project is inside the `sims/` directory. Its Java source files are in:
+## Configure the database
+1. Copy `sims/DBConnection.example.txt` to `sims/src/main/java/ke/mimi/sims/DBConnection.java`.
+2. In the copied file, set `YOUR_MYSQL_USERNAME` and `YOUR_MYSQL_PASSWORD`.
+3. Ensure MySQL is running and the configured account can create the `sims` database and tables.
+4. Run the application. Startup creates missing tables and adds the new status/account-link columns to existing databases without dropping data.
 
-`sims/src/main/java/ke/mimi/sims/`
+The example is deliberately outside `src/main/java` so Maven does not compile it as a second `DBConnection` class. Keep real credentials out of Git.
 
-The application uses the following classes:
-
-- `Main` — initializes the database and starts the login window
-- `DBConnection` — database connection and initialization
-- `LoginFrame` — staff login
-- `DashboardFrame` — student record interface
-- `Student` — student record model
-- `StudentDAO` — database operations for student records
-
-## Database Configuration
-
-The real `DBConnection.java` is excluded from version control because it contains local database credentials. A safe template, `DBConnection.example.java`, is included.
-
-1. Copy `sims/src/main/java/ke/mimi/sims/DBConnection.example.java` to `sims/src/main/java/ke/mimi/sims/DBConnection.java`.
-2. Replace `YOUR_MYSQL_USERNAME` and `YOUR_MYSQL_PASSWORD` with your local MySQL credentials.
-3. Make sure MySQL Server is running. The application creates the `sims` database and required tables on startup if they do not exist.
-
-## Run the Application
-
-Open a terminal in the `sims/` directory, then compile:
+## Run
+From the `sims/` directory:
 
 ```bash
 mvn clean compile
-```
-
-Run:
-
-```bash
 mvn exec:java
 ```
 
-## Demo Login
+## Initial account
+- Username: `admin`
+- Password: `admin123`
 
-| Username | Password |
-|---|---|
-| `admin` | `admin123` |
+Change the demo password before real use.
 
-Change the demo password before using the application in a real environment.
+## Current workflows
+- **Admin:** manage student records; create ADMIN, REGISTRATION_OFFICER, and STUDENT accounts; add departments, programmes, course units, and academic periods; view student totals grouped by programme and status.
+- **Registration Officer:** register, search, update, change status, and delete student records.
+- **Student:** view their linked student record and submit course registrations for their own student number.
+- **Course registration:** associates a student, course unit, and academic period; duplicate combinations are prevented by the database.
+- Student records include student number, name, programme, year of study, and status (ACTIVE, SUSPENDED, GRADUATED, or WITHDRAWN).
 
-## Current Functionality
-
-- Login using the demo administrator account
-- Add student records
-- Display all student records
-- Search records by student number or full name
-- Delete a selected student record
-
-Student records contain a student number, full name, programme, and year of study. Records are not preloaded, so the list is initially empty; add records through the application to populate it.
-
-## Notes
-
-- MySQL must be running for the application to connect to the database.
-- Database credentials are configured locally in `DBConnection.java`.
-- This is the basic admin-only version; additional roles and permissions are outside the current scope.
+## Important limitations
+This is a learning-project implementation, not production-ready software. Passwords are currently stored as plain text to match the existing project schema; do not use real credentials. Course registration currently asks for database IDs for course units and academic periods. The reports are basic student counts, not a full academic reporting suite. Fees, exams, payroll, and hostel management are not included.
