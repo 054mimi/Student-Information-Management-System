@@ -1,6 +1,6 @@
 # Student Information Management System (SIMS)
 
-SIMS is a Java 17 desktop application built with Swing, Maven, JDBC, and MySQL for basic student administration and academic registration.
+SIMS is a Java 17 desktop application built with Swing, Maven, JDBC, and MySQL. It demonstrates student administration, account roles, academic setup, course registration, and a basic student summary report.
 
 ## Requirements
 - JDK 17+
@@ -14,7 +14,7 @@ The Maven project is in `sims/`. Java source is under `sims/src/main/java/ke/mim
 1. Copy `sims/DBConnection.example.txt` to `sims/src/main/java/ke/mimi/sims/DBConnection.java`.
 2. In the copied file, set `YOUR_MYSQL_USERNAME` and `YOUR_MYSQL_PASSWORD`.
 3. Ensure MySQL is running and the configured account can create the `sims` database and tables.
-4. Run the application. Startup creates missing tables and adds the new status/account-link columns to existing databases without dropping data.
+4. Start the application. Startup creates missing tables, applies non-destructive additions for the status/account-link columns, and inserts repeat-safe starter records.
 
 The example is deliberately outside `src/main/java` so Maven does not compile it as a second `DBConnection` class. Keep real credentials out of Git.
 
@@ -26,18 +26,43 @@ mvn clean compile
 mvn exec:java
 ```
 
-## Initial account
-- Username: `admin`
-- Password: `admin123`
+## Demo login accounts
+These accounts and the sample student are inserted on startup if they do not already exist:
 
-Change the demo password before real use.
+| Role | Username | Password |
+|---|---|---|
+| Administrator | `admin` | `admin123` |
+| Registration Officer | `registrar` | `registrar123` |
+| Student | `student` | `student123` |
 
-## Current workflows
-- **Admin:** manage student records; create ADMIN, REGISTRATION_OFFICER, and STUDENT accounts; add departments, programmes, course units, and academic periods; view student totals grouped by programme and status.
-- **Registration Officer:** register, search, update, change status, and delete student records.
-- **Student:** view their linked student record and submit course registrations for their own student number.
-- **Course registration:** associates a student, course unit, and academic period; duplicate combinations are prevented by the database.
-- Student records include student number, name, programme, year of study, and status (ACTIVE, SUSPENDED, GRADUATED, or WITHDRAWN).
+The demo student is `STU-001` (Demo Student). The starter academic data includes Computing and Information Technology, BSc Software Engineering, course SWE101, and academic period 2026/2027 Semester 1. The student account is linked to STU-001.
 
-## Important limitations
-This is a learning-project implementation, not production-ready software. Passwords are currently stored as plain text to match the existing project schema; do not use real credentials. Course registration currently asks for database IDs for course units and academic periods. The reports are basic student counts, not a full academic reporting suite. Fees, exams, payroll, and hostel management are not included.
+These are demonstration credentials, not secure production accounts. Change or remove them before using real data.
+
+## Roles and workflows
+
+### Administrator
+- View, search, register, update, change status, and delete student records.
+- Create ADMIN, REGISTRATION_OFFICER, and STUDENT accounts. Student accounts are linked to a student number.
+- Add departments, programmes, course units, and academic year/semester periods.
+- Register students in course units for an academic period.
+- Generate a basic student count grouped by programme and status.
+
+### Registration Officer
+- Register, search, update, change status, and delete student records.
+- Register students in course units for an academic period.
+
+### Student
+- View the student record linked to their account.
+- Submit course registrations for their own student number.
+
+Student records contain student number, full name, programme, year of study, and status (ACTIVE, SUSPENDED, GRADUATED, or WITHDRAWN). Duplicate student/course/period registrations are blocked by a database uniqueness constraint.
+
+## Limitations
+This is a learning-project implementation, not production-ready software:
+- Passwords are stored as plain text to match the existing schema; do not use real credentials.
+- Account management currently supports account creation, not editing passwords, disabling accounts, or deleting accounts.
+- Academic setup is basic; programme/course relationships are not fully managed through selection workflows.
+- Course registration is a basic workflow and does not yet provide a dedicated registration history screen.
+- Reports are limited to student counts by programme and status.
+- Fees, exams, payroll, and hostel management are not included.
