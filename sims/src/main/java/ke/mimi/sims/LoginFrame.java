@@ -13,14 +13,13 @@ public class LoginFrame extends JFrame {
     private final JPasswordField passwordField = new JPasswordField(18);
 
     public LoginFrame() {
-        setTitle("SIMS - Administrator Login");
+        setTitle("SIMS - Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(350, 200);
+        setSize(370, 210);
         setLocationRelativeTo(null);
 
         JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
         JButton loginButton = new JButton("Login");
 
         panel.add(new JLabel("Username:"));
@@ -32,42 +31,35 @@ public class LoginFrame extends JFrame {
 
         loginButton.addActionListener(event -> login());
         passwordField.addActionListener(event -> login());
-
         add(panel);
     }
 
     private void login() {
         String sql = """
-                SELECT username
+                SELECT username, role, linked_student_no
                 FROM UserAccount
-                WHERE username = ? AND password = ? AND role = 'ADMIN'
+                WHERE username = ? AND password = ?
                 """;
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-
             statement.setString(1, usernameField.getText().trim());
             statement.setString(2, new String(passwordField.getPassword()));
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    new DashboardFrame().setVisible(true);
+                    String username = result.getString("username");
+                    String role = result.getString("role");
+                    String studentNo = result.getString("linked_student_no");
+                    new DashboardFrame(username, role, studentNo).setVisible(true);
                     dispose();
                 } else {
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Invalid administrator username or password."
-                    );
+                    JOptionPane.showMessageDialog(this, "Invalid username or password.");
                 }
             }
-
         } catch (SQLException exception) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Login failed:\n" + exception.getMessage(),
-                    "Database Error",
-                    JOptionPane.ERROR_MESSAGE
-            );
+            JOptionPane.showMessageDialog(this, "Login failed:\n" + exception.getMessage(),
+                    "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
