@@ -316,6 +316,10 @@ public class DashboardFrame extends JFrame {
         } catch (SQLException ex) { error("Could not load registration choices", ex); return; }
 
         if ("STUDENT".equals(role)) {
+            if (linkedStudentNo == null || linkedStudentNo.isBlank()) {
+                JOptionPane.showMessageDialog(this, "Your account is not linked to a student record.");
+                return;
+            }
             boolean found = false;
             for (int i = 0; i < student.getItemCount(); i++) {
                 if (student.getItemAt(i).startsWith(linkedStudentNo + " — ")) {
