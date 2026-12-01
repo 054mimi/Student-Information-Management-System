@@ -35,7 +35,7 @@ These accounts and the sample student are inserted on startup if they do not alr
 | Registration Officer | `registrar` | `registrar123` |
 | Student | `student` | `student123` |
 
-The demo student is `STU-001` (Demo Student). The starter academic data includes Computing and Information Technology, BSc Software Engineering, course SWE101, and academic period 2026/2027 Semester 1. The student account is linked to STU-001.
+The demo student is `STU-001` (Demo Student). The starter academic data includes Computing and Information Technology, the BSc Software Engineering programme and degree/course, unit SWE101, and academic period 2026/2027 Semester 1. The student account is linked to STU-001.
 
 These are demonstration credentials, not secure production accounts. Change or remove them before using real data.
 
@@ -44,7 +44,7 @@ These are demonstration credentials, not secure production accounts. Change or r
 ### Administrator
 - View, search, register, update, change status, and delete student records.
 - Create ADMIN, REGISTRATION_OFFICER, and STUDENT accounts. Student accounts are linked to a student number.
-- Add departments, programmes, course units, and academic year/semester periods.
+- Add departments, programmes, degree/courses, course units, and academic year/semester periods.
 - Register students in course units for an academic period.
 - Generate a basic student count grouped by programme and status.
 
@@ -62,7 +62,7 @@ Student records contain student number, full name, programme, year of study, and
 This is a learning-project implementation, not production-ready software:
 - Passwords are stored as plain text to match the existing schema; do not use real credentials.
 - Account management currently supports account creation, not editing passwords, disabling accounts, or deleting accounts.
-- Academic setup is basic; programme/course relationships are not fully managed through selection workflows.
-- Course registration is a basic workflow and does not yet provide a dedicated registration history screen.
+- Department, programme, degree/course, and course-unit records now have separate model and DAO classes. The academic setup UI links a degree/course to a programme and a course unit to a degree/course; legacy student programme text has not yet been migrated to a foreign-key relationship.
+- Course registration remains a basic workflow; it records course units and academic periods, but does not yet provide a full registration-history management screen.
 - Reports are limited to student counts by programme and status.
 - Fees, exams, payroll, and hostel management are not included.
