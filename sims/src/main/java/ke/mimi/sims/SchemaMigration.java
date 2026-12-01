@@ -41,9 +41,6 @@ public final class SchemaMigration {
                     FOREIGN KEY (programme_id) REFERENCES Programme(programme_id) ON DELETE SET NULL
                 )
                 """);
-            if (!columnExists(connection, "CourseUnit", "degree_course_id")) {
-                statement.executeUpdate("ALTER TABLE CourseUnit ADD COLUMN degree_course_id INT NULL");
-            }
             statement.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS CourseUnit (
                     course_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -95,9 +92,10 @@ public final class SchemaMigration {
                 FROM Programme WHERE programme_name='BSc Software Engineering'
                 """);
             statement.executeUpdate("""
-                INSERT IGNORE INTO CourseUnit (course_code, course_name, programme_id)
-                SELECT 'SWE101', 'Introduction to Software Engineering', programme_id
-                FROM Programme WHERE programme_name='BSc Software Engineering'
+                INSERT IGNORE INTO CourseUnit (course_code, course_name, programme_id, degree_course_id)
+                SELECT 'SWE101', 'Introduction to Software Engineering', p.programme_id, c.course_id
+                FROM Programme p JOIN Course c ON c.programme_id = p.programme_id
+                WHERE p.programme_name='BSc Software Engineering' AND c.course_code='BSCSE'
                 """);
             statement.executeUpdate("""
                 INSERT IGNORE INTO AcademicPeriod (academic_year, semester, is_current)
