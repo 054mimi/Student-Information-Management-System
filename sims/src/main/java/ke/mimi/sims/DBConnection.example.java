@@ -92,10 +92,24 @@ public class DBConnection {
                         ON DELETE CASCADE
                 )
                 """);
+            if (!columnExists(connection, "UserAccount", "linked_student_no")) {
+                statement.executeUpdate("ALTER TABLE UserAccount ADD COLUMN linked_student_no VARCHAR(30) NULL");
+            }
+            if (!columnExists(connection, "Student", "status")) {
+                statement.executeUpdate("ALTER TABLE Student ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'");
+            }
             statement.executeUpdate("""
                 INSERT IGNORE INTO UserAccount (username, password, role)
                 VALUES ('admin', 'admin123', 'ADMIN')
                 """);
+        }
+    }
+
+    private static boolean columnExists(Connection connection, String table, String column)
+            throws SQLException {
+        try (ResultSet columns = connection.getMetaData().getColumns(
+                connection.getCatalog(), null, table, column)) {
+            return columns.next();
         }
     }
 }
