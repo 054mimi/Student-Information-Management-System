@@ -9,6 +9,7 @@ public class Main {
     public static void main(String[] args) {
         try {
             DBConnection.initializeDatabase();
+            SchemaMigration.apply();
 
             SwingUtilities.invokeLater(() -> {
                 new LoginFrame().setVisible(true);
