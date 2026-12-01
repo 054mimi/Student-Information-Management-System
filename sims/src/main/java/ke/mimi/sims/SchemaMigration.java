@@ -33,6 +33,18 @@ public final class SchemaMigration {
                 )
                 """);
             statement.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS Course (
+                    course_id INT AUTO_INCREMENT PRIMARY KEY,
+                    course_code VARCHAR(20) NOT NULL UNIQUE,
+                    course_name VARCHAR(120) NOT NULL,
+                    programme_id INT NULL,
+                    FOREIGN KEY (programme_id) REFERENCES Programme(programme_id) ON DELETE SET NULL
+                )
+                """);
+            if (!columnExists(connection, "CourseUnit", "degree_course_id")) {
+                statement.executeUpdate("ALTER TABLE CourseUnit ADD COLUMN degree_course_id INT NULL");
+            }
+            statement.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS CourseUnit (
                     course_id INT AUTO_INCREMENT PRIMARY KEY,
                     course_code VARCHAR(20) NOT NULL UNIQUE,
@@ -41,6 +53,9 @@ public final class SchemaMigration {
                     FOREIGN KEY (programme_id) REFERENCES Programme(programme_id) ON DELETE SET NULL
                 )
                 """);
+            if (!columnExists(connection, "CourseUnit", "degree_course_id")) {
+                statement.executeUpdate("ALTER TABLE CourseUnit ADD COLUMN degree_course_id INT NULL");
+            }
             statement.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS AcademicPeriod (
                     period_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -73,6 +88,11 @@ public final class SchemaMigration {
                 INSERT IGNORE INTO Programme (programme_name, department_id)
                 SELECT 'BSc Software Engineering', department_id
                 FROM Department WHERE department_name='Computing and Information Technology'
+                """);
+            statement.executeUpdate("""
+                INSERT IGNORE INTO Course (course_code, course_name, programme_id)
+                SELECT 'BSCSE', 'BSc Software Engineering', programme_id
+                FROM Programme WHERE programme_name='BSc Software Engineering'
                 """);
             statement.executeUpdate("""
                 INSERT IGNORE INTO CourseUnit (course_code, course_name, programme_id)
