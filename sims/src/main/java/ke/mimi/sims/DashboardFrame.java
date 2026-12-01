@@ -180,19 +180,30 @@ public class DashboardFrame extends JFrame {
         } catch (SQLException ex) { error("Could not create account", ex); }
     }
 
+    /** Academic setup screen for departments, programmes, degree courses, units, and periods. */
     private JPanel academicPanel() {
-        JPanel panel = new JPanel(new GridLayout(0, 1, 8, 8));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panel.add(new JLabel("Maintain departments, programmes, course units, and academic periods."));
+        JPanel panel = new JPanel(new BorderLayout(12, 12));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 22, 20, 22));
+        JLabel title = new JLabel("Academic Structure");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        JLabel description = new JLabel("Maintain the academic hierarchy used by student records and course registration.");
+        JPanel heading = new JPanel(new GridLayout(0, 1, 4, 4));
+        heading.add(title); heading.add(description);
+        JPanel actions = new JPanel(new GridLayout(0, 2, 10, 10));
+        actions.setBorder(BorderFactory.createTitledBorder("Manage Academic Details"));
         JButton department = new JButton("Add Department");
         JButton programme = new JButton("Add Programme");
-        JButton course = new JButton("Add Course Unit");
+        JButton course = new JButton("Add Degree / Course");
+        JButton unit = new JButton("Add Course Unit");
         JButton period = new JButton("Add Academic Year / Semester");
         department.addActionListener(e -> addAcademic("Department", "department_name", "Department name"));
         programme.addActionListener(e -> addAcademic("Programme", "programme_name", "Programme name"));
         course.addActionListener(e -> addCourse());
+        unit.addActionListener(e -> addCourseUnit());
         period.addActionListener(e -> addPeriod());
-        panel.add(department); panel.add(programme); panel.add(course); panel.add(period);
+        actions.add(department); actions.add(programme); actions.add(course); actions.add(unit); actions.add(period);
+        panel.add(heading, BorderLayout.NORTH);
+        panel.add(actions, BorderLayout.CENTER);
         return panel;
     }
 
@@ -206,14 +217,58 @@ public class DashboardFrame extends JFrame {
         } catch (SQLException ex) { error("Could not save academic item", ex); }
     }
 
+    /** Saves a degree/course of study and associates it with a programme. */
     private void addCourse() {
         JTextField code = new JTextField(), name = new JTextField();
-        Object[] fields = {"Course code:", code, "Course name:", name};
+        JComboBox<String> programme = new JComboBox<>();
+        try (Connection c = DBConnection.getConnection(); Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT programme_id,programme_name FROM Programme ORDER BY programme_name")) {
+            while (rs.next()) programme.addItem(rs.getInt(1) + " — " + rs.getString(2));
+        } catch (SQLException ex) { error("Could not load programmes", ex); return; }
+        if (programme.getItemCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Add a programme before adding a course.");
+            return;
+        }
+        Object[] fields = {"Course code:", code, "Course / degree name:", name, "Programme:", programme};
+        if (JOptionPane.showConfirmDialog(this, fields, "Add Degree / Course",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        if (code.getText().isBlank() || name.getText().isBlank()) {
+            JOptionPane.showMessageDialog(this, "Course code and name are required."); return;
+        }
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement p = c.prepareStatement("INSERT INTO Course(course_code,course_name,programme_id) VALUES(?,?,?)")) {
+            p.setString(1, code.getText().trim()); p.setString(2, name.getText().trim());
+            p.setInt(3, Integer.parseInt(programme.getSelectedItem().toString().split(" — ", 2)[0]));
+            p.executeUpdate();
+            JOptionPane.showMessageDialog(this, "Course saved.");
+        } catch (SQLException ex) { error("Could not save course", ex); }
+    }
+
+    /** Saves an individual taught unit and links it to its degree/course and programme. */
+    private void addCourseUnit() {
+        JTextField code = new JTextField(), name = new JTextField();
+        JComboBox<String> course = new JComboBox<>();
+        try (Connection c = DBConnection.getConnection(); Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT c.course_id,c.course_name,p.programme_id,p.programme_name FROM Course c JOIN Programme p ON p.programme_id=c.programme_id ORDER BY c.course_name")) {
+            while (rs.next()) course.addItem(rs.getInt(1) + " — " + rs.getString(2)
+                    + " [Programme: " + rs.getString(4) + "]");
+        } catch (SQLException ex) { error("Could not load courses", ex); return; }
+        if (course.getItemCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Add a degree/course before adding course units.");
+            return;
+        }
+        Object[] fields = {"Unit code:", code, "Unit name:", name, "Degree / course:", course};
         if (JOptionPane.showConfirmDialog(this, fields, "Add Course Unit",
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        if (code.getText().isBlank() || name.getText().isBlank()) {
+            JOptionPane.showMessageDialog(this, "Unit code and name are required."); return;
+        }
+        int courseId = Integer.parseInt(course.getSelectedItem().toString().split(" — ", 2)[0]);
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement p = c.prepareStatement("INSERT INTO CourseUnit(course_code,course_name) VALUES(?,?)")) {
-            p.setString(1, code.getText().trim()); p.setString(2, name.getText().trim()); p.executeUpdate();
+             PreparedStatement p = c.prepareStatement(
+                     "INSERT INTO CourseUnit(course_code,course_name,programme_id,degree_course_id) SELECT ?,?,programme_id,course_id FROM Course WHERE course_id=?")) {
+            p.setString(1, code.getText().trim()); p.setString(2, name.getText().trim()); p.setInt(3, courseId);
+            p.executeUpdate();
             JOptionPane.showMessageDialog(this, "Course unit saved.");
         } catch (SQLException ex) { error("Could not save course unit", ex); }
     }
